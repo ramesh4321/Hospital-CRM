@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}Leads - Healthcare CRM{% endblock %}
+
+{% block page_title %}Leads{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('new_lead') }}" class="btn btn-primary">
+    <i class="fas fa-user-plus me-2"></i>Add Lead
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h5 class="mb-0"><i class="fas fa-user-plus me-2"></i>Lead Management</h5>
+            </div>
+            <div class="col-md-6">
+                <form method="GET" class="d-flex gap-2">
+                    <select name="status" class="form-select">
+                        <option value="">All Status</option>
+                        <option value="new" {{ 'selected' if request.args.get('status') == 'new' }}>New</option>
+                        <option value="contacted" {{ 'selected' if request.args.get('status') == 'contacted' }}>Contacted</option>
+                        <option value="qualified" {{ 'selected' if request.args.get('status') == 'qualified' }}>Qualified</option>
+                        <option value="converted" {{ 'selected' if request.args.get('status') == 'converted' }}>Converted</option>
+                        <option value="lost" {{ 'selected' if request.args.get('status') == 'lost' }}>Lost</option>
+                    </select>
+                    <select name="source" class="form-select">
+                        <option value="">All Sources</option>
+                        <option value="walk_in" {{ 'selected' if request.args.get('source') == 'walk_in' }}>Walk-in</option>
+                        <option value="call" {{ 'selected' if request.args.get('source') == 'call' }}>Call</option>
+                        <option value="web" {{ 'selected' if request.args.get('source') == 'web' }}>Web</option>
+                        <option value="referral" {{ 'selected' if request.args.get('source') == 'referral' }}>Referral</option>
+                    </select>
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="fas fa-filter"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if leads.items %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Lead ID</th>
+                            <th>Name</th>
+                            <th>Contact</th>
+                            <th>Source</th>
+                            <th>Inquiry Type</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for lead in leads.items %}
+                        <tr>
+                            <td>
+                                <strong>{{ lead.lead_id }}</strong>
+                            </td>
+                            <td>
+                                <strong>{{ lead.first_name }} {{ lead.last_name }}</strong>
+                                {% if lead.email %}
+                                    <br><small class="text-muted">{{ lead.email }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <i class="fas fa-phone me-1"></i>{{ lead.phone }}
+                            </td>
+                            <td>
+                                {% set source_icons = {
+                                    'walk_in': 'fas fa-walking',
+                                    'call': 'fas fa-phone',
+                                    'web': 'fas fa-globe',
+                                    'referral': 'fas fa-user-friends'
+                                } %}
+                                <i class="{{ source_icons.get(lead.source, 'fas fa-question') }} me-1"></i>
+                                {{ lead.source.replace('_', ' ').title() }}
+                            </td>
+                            <td>
+                                <span class="badge bg-info">{{ lead.inquiry_type or 'General' }}</span>
+                            </td>
+                            <td>
+                                {% set status_colors = {
+                                    'new': 'warning',
+                                    'contacted': 'primary',
+                                    'qualified': 'info',
+                                    'converted': 'success',
+                                    'lost': 'danger'
+                                } %}
+                                <span class="badge bg-{{ status_colors.get(lead.status, 'secondary') }}">
+                                    {{ lead.status.title() }}
+                                </span>
+                            </td>
+                            <td>
+                                <small class="text-muted">{{ lead.created_at.strftime('%d %b %Y') }}</small>
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+                                        Actions
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" href="#" onclick="updateStatus('{{ lead.id }}', 'contacted')">
+                                            <i class="fas fa-phone me-2"></i>Mark Contacted
+                                        </a></li>
+                                        <li><a class="dropdown-item" href="#" onclick="updateStatus('{{ lead.id }}', 'qualified')">
+                                            <i class="fas fa-check me-2"></i>Mark Qualified
+                                        </a></li>
+                                        <li><a class="dropdown-item" href="#" onclick="updateStatus('{{ lead.id }}', 'converted')">
+                                            <i class="fas fa-user-check me-2"></i>Mark Converted
+                                        </a></li>
+                                        <li><a class="dropdown-item" href="#" onclick="updateStatus('{{ lead.id }}', 'lost')">
+                                            <i class="fas fa-times me-2"></i>Mark Lost
+                                        </a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item" href="#" onclick="viewLead('{{ lead.id }}')">
+                                            <i class="fas fa-eye me-2"></i>View Details
+                                        </a></li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            {% if leads.pages > 1 %}
+            <nav aria-label="Lead pagination">
+                <ul class="pagination justify-content-center">
+                    {% if leads.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('leads', page=leads.prev_num, status=request.args.get('status'), source=request.args.get('source')) }}">Previous</a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for page_num in leads.iter_pages() %}
+                        {% if page_num %}
+                            <li class="page-item {{ 'active' if page_num == leads.page else '' }}">
+                                <a class="page-link" href="{{ url_for('leads', page=page_num, status=request.args.get('status'), source=request.args.get('source')) }}">{{ page_num }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if leads.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('leads', page=leads.next_num, status=request.args.get('status'), source=request.args.get('source')) }}">Next</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-user-plus fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No leads found</h5>
+                <p class="text-muted">
+                    {% if request.args.get('status') or request.args.get('source') %}
+                        No leads match your filter criteria.
+                    {% else %}
+                        Start by adding your first lead.
+                    {% endif %}
+                </p>
+                {% if not request.args.get('status') and not request.args.get('source') %}
+                    <a href="{{ url_for('new_lead') }}" class="btn btn-primary">
+                        <i class="fas fa-user-plus me-2"></i>Add First Lead
+                    </a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Status Update Form -->
+<form id="statusForm" method="POST" style="display: none;">
+    <input type="hidden" id="leadId" name="lead_id">
+    <input type="hidden" id="newStatus" name="status">
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateStatus(leadId, status) {
+    if (confirm('Are you sure you want to update this lead status?')) {
+        document.getElementById('leadId').value = leadId;
+        document.getElementById('newStatus').value = status;
+        document.getElementById('statusForm').action = `/leads/${leadId}/update_status`;
+        document.getElementById('statusForm').submit();
+    }
+}
+
+function viewLead(leadId) {
+    // TODO: Implement lead detail view
+    alert('Lead detail view will be implemented in future versions');
+}
+</script>
+{% endblock %} 

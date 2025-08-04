@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Doctors - Healthcare CRM{% endblock %}
+
+{% block page_title %}Doctors{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('new_doctor') }}" class="btn btn-primary">
+    <i class="fas fa-user-md me-2"></i>Add Doctor
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-user-md me-2"></i>Doctor Directory</h5>
+    </div>
+    <div class="card-body">
+        {% if doctors %}
+            <div class="row">
+                {% for doctor in doctors %}
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="bg-primary rounded-circle p-3 me-3">
+                                    <i class="fas fa-user-md text-white"></i>
+                                </div>
+                                <div>
+                                    <h5 class="mb-1">Dr. {{ doctor.first_name }} {{ doctor.last_name }}</h5>
+                                    <p class="text-muted mb-0">{{ doctor.doctor_id }}</p>
+                                </div>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <span class="badge bg-info">{{ doctor.specialization }}</span>
+                                <span class="badge bg-secondary">{{ doctor.qualification }}</span>
+                            </div>
+                            
+                            <div class="row text-muted small mb-3">
+                                <div class="col-6">
+                                    <i class="fas fa-envelope me-1"></i>{{ doctor.email }}
+                                </div>
+                                <div class="col-6">
+                                    <i class="fas fa-phone me-1"></i>{{ doctor.phone }}
+                                </div>
+                            </div>
+                            
+                            <div class="row text-muted small mb-3">
+                                <div class="col-6">
+                                    <i class="fas fa-clock me-1"></i>{{ doctor.experience_years }} years exp.
+                                </div>
+                                <div class="col-6">
+                                    <i class="fas fa-dollar-sign me-1"></i>{{ doctor.consultation_fee }}
+                                </div>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between">
+                                <span class="badge bg-{{ 'success' if doctor.is_active else 'danger' }}">
+                                    {{ 'Active' if doctor.is_active else 'Inactive' }}
+                                </span>
+                                <div class="btn-group" role="group">
+                                    <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+                                        Actions
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" href="#" onclick="viewDoctor('{{ doctor.id }}')">
+                                            <i class="fas fa-eye me-2"></i>View Details
+                                        </a></li>
+                                        <li><a class="dropdown-item" href="#" onclick="editDoctor('{{ doctor.id }}')">
+                                            <i class="fas fa-edit me-2"></i>Edit
+                                        </a></li>
+                                        <li><a class="dropdown-item" href="{{ url_for('new_appointment') }}?doctor_id={{ doctor.id }}">
+                                            <i class="fas fa-calendar-plus me-2"></i>Schedule Appointment
+                                        </a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-user-md fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No doctors found</h5>
+                <p class="text-muted">Start by adding your first doctor.</p>
+                <a href="{{ url_for('new_doctor') }}" class="btn btn-primary">
+                    <i class="fas fa-user-md me-2"></i>Add First Doctor
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function viewDoctor(doctorId) {
+    // TODO: Implement doctor detail view
+    alert('Doctor detail view will be implemented in future versions');
+}
+
+function editDoctor(doctorId) {
+    // TODO: Implement doctor edit
+    alert('Doctor edit will be implemented in future versions');
+}
+</script>
+{% endblock %} 

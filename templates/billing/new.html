@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}New Bill{% endblock %}
+
+{% block page_title %}Create New Bill{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('billing') }}" class="btn btn-secondary">
+    <i class="fas fa-arrow-left me-2"></i>Back to Billing
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-file-invoice me-2"></i>New Bill Details
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="patient_id" class="form-label">Patient *</label>
+                                    <select class="form-select" id="patient_id" name="patient_id" required>
+                                        <option value="">Select Patient</option>
+                                        {% for patient in patients %}
+                                        <option value="{{ patient.id }}">{{ patient.patient_id }} - {{ patient.first_name }} {{ patient.last_name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="amount" class="form-label">Amount *</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">$</span>
+                                        <input type="number" class="form-control" id="amount" name="amount" step="0.01" min="0.01" required>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="due_date" class="form-label">Due Date *</label>
+                                    <input type="date" class="form-control" id="due_date" name="due_date" required>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="bill_type" class="form-label">Bill Type</label>
+                                    <select class="form-select" id="bill_type" name="bill_type">
+                                        <option value="consultation">Consultation</option>
+                                        <option value="procedure">Procedure</option>
+                                        <option value="medication">Medication</option>
+                                        <option value="laboratory">Laboratory</option>
+                                        <option value="other">Other</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description</label>
+                            <textarea class="form-control" id="description" name="description" rows="3" placeholder="Enter bill description..."></textarea>
+                        </div>
+                        
+                        <div class="d-flex justify-content-end">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Create Bill
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">
+                        <i class="fas fa-info-circle me-2"></i>Bill Information
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success me-2"></i>
+                            Select patient carefully
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success me-2"></i>
+                            Enter accurate amount
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success me-2"></i>
+                            Set appropriate due date
+                        </li>
+                        <li class="mb-0">
+                            <i class="fas fa-check text-success me-2"></i>
+                            Provide clear description
+                        </li>
+                    </ul>
+                    
+                    <hr>
+                    
+                    <h6 class="text-muted">Quick Tips</h6>
+                    <p class="small text-muted mb-0">
+                        Bills will be created with "Pending" status. Payments can be recorded later through the billing management interface.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Set minimum due date to today
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('due_date').min = today;
+    
+    // Set default due date to 30 days from now
+    const thirtyDaysFromNow = new Date();
+    thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
+    const defaultDueDate = thirtyDaysFromNow.toISOString().split('T')[0];
+    document.getElementById('due_date').value = defaultDueDate;
+    
+    // Auto-generate invoice ID
+    const patientSelect = document.getElementById('patient_id');
+    patientSelect.addEventListener('change', function() {
+        if (this.value) {
+            // You can add logic here to auto-populate other fields based on patient selection
+            console.log('Patient selected:', this.value);
+        }
+    });
+});
+</script>
+{% endblock %} 

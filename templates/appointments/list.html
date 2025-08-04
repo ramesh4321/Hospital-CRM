@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}Appointments - Healthcare CRM{% endblock %}
+
+{% block page_title %}Appointments{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('new_appointment') }}" class="btn btn-primary">
+    <i class="fas fa-calendar-plus me-2"></i>Schedule Appointment
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h5 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>Appointment Schedule</h5>
+            </div>
+            <div class="col-md-6">
+                <form method="GET" class="d-flex gap-2">
+                    <select name="status" class="form-select">
+                        <option value="">All Status</option>
+                        <option value="scheduled" {{ 'selected' if request.args.get('status') == 'scheduled' }}>Scheduled</option>
+                        <option value="confirmed" {{ 'selected' if request.args.get('status') == 'confirmed' }}>Confirmed</option>
+                        <option value="completed" {{ 'selected' if request.args.get('status') == 'completed' }}>Completed</option>
+                        <option value="cancelled" {{ 'selected' if request.args.get('status') == 'cancelled' }}>Cancelled</option>
+                        <option value="no_show" {{ 'selected' if request.args.get('status') == 'no_show' }}>No Show</option>
+                    </select>
+                    <input type="date" name="date" class="form-control" value="{{ request.args.get('date', '') }}">
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="fas fa-filter"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if appointments.items %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Appointment ID</th>
+                            <th>Date & Time</th>
+                            <th>Patient</th>
+                            <th>Doctor</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for appointment in appointments.items %}
+                        <tr>
+                            <td>
+                                <strong>{{ appointment.appointment_id }}</strong>
+                            </td>
+                            <td>
+                                <strong>{{ appointment.appointment_date.strftime('%d %b %Y') }}</strong><br>
+                                <small class="text-muted">{{ appointment.appointment_time.strftime('%I:%M %p') }}</small>
+                            </td>
+                            <td>
+                                <strong>{{ appointment.patient.first_name }} {{ appointment.patient.last_name }}</strong><br>
+                                <small class="text-muted">{{ appointment.patient.patient_id }}</small>
+                            </td>
+                            <td>
+                                <strong>Dr. {{ appointment.doctor.first_name }} {{ appointment.doctor.last_name }}</strong><br>
+                                <small class="text-muted">{{ appointment.doctor.specialization }}</small>
+                            </td>
+                            <td>
+                                <span class="badge bg-info">{{ appointment.appointment_type.title() }}</span>
+                            </td>
+                            <td>
+                                {% set status_colors = {
+                                    'scheduled': 'warning',
+                                    'confirmed': 'primary',
+                                    'completed': 'success',
+                                    'cancelled': 'danger',
+                                    'no_show': 'secondary'
+                                } %}
+                                <span class="badge bg-{{ status_colors.get(appointment.status, 'secondary') }}">
+                                    {{ appointment.status.replace('_', ' ').title() }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+                                        Actions
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" href="#" onclick="updateStatus('{{ appointment.id }}', 'confirmed')">
+                                            <i class="fas fa-check me-2"></i>Confirm
+                                        </a></li>
+                                        <li><a class="dropdown-item" href="#" onclick="updateStatus('{{ appointment.id }}', 'completed')">
+                                            <i class="fas fa-check-circle me-2"></i>Mark Complete
+                                        </a></li>
+                                        <li><a class="dropdown-item" href="#" onclick="updateStatus('{{ appointment.id }}', 'cancelled')">
+                                            <i class="fas fa-times me-2"></i>Cancel
+                                        </a></li>
+                                        <li><a class="dropdown-item" href="#" onclick="updateStatus('{{ appointment.id }}', 'no_show')">
+                                            <i class="fas fa-user-times me-2"></i>No Show
+                                        </a></li>
+                                        <li><hr class="dropdown-divider"></li>
+                                        <li><a class="dropdown-item" href="{{ url_for('patient_detail', patient_id=appointment.patient.id) }}">
+                                            <i class="fas fa-user me-2"></i>View Patient
+                                        </a></li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            {% if appointments.pages > 1 %}
+            <nav aria-label="Appointment pagination">
+                <ul class="pagination justify-content-center">
+                    {% if appointments.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('appointments', page=appointments.prev_num, status=request.args.get('status'), date=request.args.get('date')) }}">Previous</a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for page_num in appointments.iter_pages() %}
+                        {% if page_num %}
+                            <li class="page-item {{ 'active' if page_num == appointments.page else '' }}">
+                                <a class="page-link" href="{{ url_for('appointments', page=page_num, status=request.args.get('status'), date=request.args.get('date')) }}">{{ page_num }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if appointments.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('appointments', page=appointments.next_num, status=request.args.get('status'), date=request.args.get('date')) }}">Next</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No appointments found</h5>
+                <p class="text-muted">
+                    {% if request.args.get('status') or request.args.get('date') %}
+                        No appointments match your filter criteria.
+                    {% else %}
+                        Start by scheduling your first appointment.
+                    {% endif %}
+                </p>
+                {% if not request.args.get('status') and not request.args.get('date') %}
+                    <a href="{{ url_for('new_appointment') }}" class="btn btn-primary">
+                        <i class="fas fa-calendar-plus me-2"></i>Schedule First Appointment
+                    </a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Status Update Form -->
+<form id="statusForm" method="POST" style="display: none;">
+    <input type="hidden" id="appointmentId" name="appointment_id">
+    <input type="hidden" id="newStatus" name="status">
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateStatus(appointmentId, status) {
+    if (confirm('Are you sure you want to update this appointment status?')) {
+        document.getElementById('appointmentId').value = appointmentId;
+        document.getElementById('newStatus').value = status;
+        document.getElementById('statusForm').action = `/appointments/${appointmentId}/update_status`;
+        document.getElementById('statusForm').submit();
+    }
+}
+</script>
+{% endblock %} 

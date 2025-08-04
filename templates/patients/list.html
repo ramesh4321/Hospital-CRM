@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Patients - Healthcare CRM{% endblock %}
+
+{% block page_title %}Patients{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('new_patient') }}" class="btn btn-primary">
+    <i class="fas fa-user-plus me-2"></i>Add Patient
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <h5 class="mb-0"><i class="fas fa-users me-2"></i>Patient Directory</h5>
+            </div>
+            <div class="col-md-6">
+                <form method="GET" class="d-flex">
+                    <input type="text" name="search" class="form-control me-2" placeholder="Search patients..." value="{{ search }}">
+                    <button type="submit" class="btn btn-outline-primary">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="card-body">
+        {% if patients.items %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Patient ID</th>
+                            <th>Name</th>
+                            <th>Contact</th>
+                            <th>Age/Gender</th>
+                            <th>Blood Group</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for patient in patients.items %}
+                        <tr>
+                            <td>
+                                <strong>{{ patient.patient_id }}</strong>
+                            </td>
+                            <td>
+                                <strong>{{ patient.first_name }} {{ patient.last_name }}</strong>
+                                {% if patient.email %}
+                                    <br><small class="text-muted">{{ patient.email }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <i class="fas fa-phone me-1"></i>{{ patient.phone }}
+                                {% if patient.emergency_contact %}
+                                    <br><small class="text-muted">Emergency: {{ patient.emergency_contact }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% set age = ((datetime.now().date() - patient.date_of_birth).days / 365.25) | int %}
+                                {{ age }} years, {{ patient.gender }}
+                            </td>
+                            <td>
+                                {% if patient.blood_group %}
+                                    <span class="badge bg-danger">{{ patient.blood_group }}</span>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small class="text-muted">{{ patient.created_at.strftime('%d %b %Y') }}</small>
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a href="{{ url_for('patient_detail', patient_id=patient.id) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    <a href="{{ url_for('edit_patient', patient_id=patient.id) }}" class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <a href="{{ url_for('new_appointment') }}?patient_id={{ patient.id }}" class="btn btn-sm btn-outline-success">
+                                        <i class="fas fa-calendar-plus"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Pagination -->
+            {% if patients.pages > 1 %}
+            <nav aria-label="Patient pagination">
+                <ul class="pagination justify-content-center">
+                    {% if patients.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('patients', page=patients.prev_num, search=search) }}">Previous</a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for page_num in patients.iter_pages() %}
+                        {% if page_num %}
+                            <li class="page-item {{ 'active' if page_num == patients.page else '' }}">
+                                <a class="page-link" href="{{ url_for('patients', page=page_num, search=search) }}">{{ page_num }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if patients.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('patients', page=patients.next_num, search=search) }}">Next</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No patients found</h5>
+                <p class="text-muted">
+                    {% if search %}
+                        No patients match your search criteria.
+                    {% else %}
+                        Start by adding your first patient.
+                    {% endif %}
+                </p>
+                {% if not search %}
+                    <a href="{{ url_for('new_patient') }}" class="btn btn-primary">
+                        <i class="fas fa-user-plus me-2"></i>Add First Patient
+                    </a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %} 

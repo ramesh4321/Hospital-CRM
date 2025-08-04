@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}Billing{% endblock %}
+
+{% block page_title %}Billing Management{% endblock %}
+
+{% block page_actions %}
+<a href="{{ url_for('new_bill') }}" class="btn btn-primary">
+    <i class="fas fa-plus me-2"></i>New Bill
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-4">
+                    <label for="status" class="form-label">Status</label>
+                    <select class="form-select" id="status" name="status">
+                        <option value="">All Status</option>
+                        <option value="pending" {{ 'selected' if request.args.get('status') == 'pending' }}>Pending</option>
+                        <option value="partial" {{ 'selected' if request.args.get('status') == 'partial' }}>Partial</option>
+                        <option value="paid" {{ 'selected' if request.args.get('status') == 'paid' }}>Paid</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="search" class="form-label">Search</label>
+                    <input type="text" class="form-control" id="search" name="search" placeholder="Search by patient name..." value="{{ request.args.get('search', '') }}">
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-secondary me-2">
+                        <i class="fas fa-search me-1"></i>Filter
+                    </button>
+                    <a href="{{ url_for('billing') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times me-1"></i>Clear
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bills Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="card-title mb-0">
+                <i class="fas fa-file-invoice me-2"></i>Bills
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if bills.items %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Invoice ID</th>
+                            <th>Patient</th>
+                            <th>Amount</th>
+                            <th>Paid</th>
+                            <th>Balance</th>
+                            <th>Status</th>
+                            <th>Due Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for bill in bills.items %}
+                        <tr>
+                            <td>
+                                <strong>{{ bill.invoice_id }}</strong>
+                            </td>
+                            <td>
+                                <div>
+                                    <strong>{{ bill.patient.first_name }} {{ bill.patient.last_name }}</strong>
+                                    <br>
+                                    <small class="text-muted">{{ bill.patient.patient_id }}</small>
+                                </div>
+                            </td>
+                            <td>
+                                <strong>${{ "%.2f"|format(bill.total_amount) }}</strong>
+                            </td>
+                            <td>
+                                ${{ "%.2f"|format(bill.paid_amount) }}
+                            </td>
+                            <td>
+                                <strong class="text-{{ 'danger' if (bill.total_amount - bill.paid_amount) > 0 else 'success' }}">
+                                    ${{ "%.2f"|format(bill.total_amount - bill.paid_amount) }}
+                                </strong>
+                            </td>
+                            <td>
+                                <span class="badge bg-{{ 'success' if bill.payment_status == 'paid' else 'warning' if bill.payment_status == 'partial' else 'secondary' }}">
+                                    {{ bill.payment_status.title() }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="text-{{ 'danger' if bill.due_date < today else 'secondary' }}">
+                                    {{ bill.due_date.strftime('%B %d, %Y') }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="viewBill({{ bill.id }})">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-success" onclick="recordPayment({{ bill.id }})">
+                                        <i class="fas fa-dollar-sign"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if bills.pages > 1 %}
+            <nav aria-label="Bills pagination">
+                <ul class="pagination justify-content-center">
+                    {% if bills.has_prev %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('billing', page=bills.prev_num, status=request.args.get('status'), search=request.args.get('search')) }}">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                    
+                    {% for page_num in bills.iter_pages() %}
+                        {% if page_num %}
+                            <li class="page-item {{ 'active' if page_num == bills.page else '' }}">
+                                <a class="page-link" href="{{ url_for('billing', page=page_num, status=request.args.get('status'), search=request.args.get('search')) }}">{{ page_num }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">...</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if bills.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('billing', page=bills.next_num, status=request.args.get('status'), search=request.args.get('search')) }}">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-file-invoice fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No bills found</h5>
+                <p class="text-muted">Create your first bill to get started.</p>
+                <a href="{{ url_for('new_bill') }}" class="btn btn-primary">
+                    <i class="fas fa-plus me-2"></i>Create First Bill
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Payment Modal -->
+<div class="modal fade" id="paymentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Record Payment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="paymentForm" method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="payment_amount" class="form-label">Payment Amount *</label>
+                        <input type="number" class="form-control" id="payment_amount" name="payment_amount" step="0.01" min="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="payment_method" class="form-label">Payment Method</label>
+                        <select class="form-select" id="payment_method" name="payment_method">
+                            <option value="cash">Cash</option>
+                            <option value="card">Card</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="check">Check</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Record Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function recordPayment(billId) {
+    const modal = new bootstrap.Modal(document.getElementById('paymentModal'));
+    const form = document.getElementById('paymentForm');
+    form.action = `/billing/${billId}/update_payment`;
+    modal.show();
+}
+
+function viewBill(billId) {
+    // Implement bill view functionality
+    alert('View bill functionality will be implemented here');
+}
+</script>
+{% endblock %} 
